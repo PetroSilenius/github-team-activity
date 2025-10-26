@@ -1,5 +1,77 @@
+import { useState, useEffect } from 'react'
+import { Toaster } from '@/components/ui/sonner'
+import { useKV } from '@github/spark/hooks'
+import { toast } from 'sonner'
+import { LandingPage } from './components/LandingPage'
+import { AuthDialog } from './components/AuthDialog'
+import { Dashboard } from './components/Dashboard'
+import { GitHubAPI } from './lib/github-api'
+
 function App() {
-    return <div></div>
+  const [token, setToken] = useKV<string | null>('github-token', null)
+  const [api, setApi] = useState<GitHubAPI | null>(null)
+  const [showAuth, setShowAuth] = useState(false)
+  const [isValidating, setIsValidating] = useState(false)
+
+  useEffect(() => {
+    if (token) {
+      validateAndSetToken(token)
+    }
+  }, [])
+
+  const validateAndSetToken = async (newToken: string) => {
+    setIsValidating(true)
+    try {
+      const githubApi = new GitHubAPI(newToken)
+      await githubApi.getCurrentUser()
+      setApi(githubApi)
+      setToken(newToken)
+      setShowAuth(false)
+      toast.success('Connected to GitHub successfully')
+    } catch (error) {
+      console.error('Token validation failed:', error)
+      toast.error('Invalid token. Please check your personal access token.')
+      setToken(null)
+      setApi(null)
+      setShowAuth(true)
+    } finally {
+      setIsValidating(false)
+    }
+  }
+
+  const handleGetStarted = () => {
+    setShowAuth(true)
+  }
+
+  const handleAuthenticate = (newToken: string) => {
+    validateAndSetToken(newToken)
+  }
+
+  const handleLogout = () => {
+    setToken(null)
+    setApi(null)
+    toast.info('Logged out successfully')
+  }
+
+  if (isValidating) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="text-muted-foreground">Connecting to GitHub...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {!api && !showAuth && <LandingPage onGetStarted={handleGetStarted} />}
+      {!api && showAuth && <AuthDialog open={showAuth} onAuthenticate={handleAuthenticate} />}
+      {api && <Dashboard api={api} onLogout={handleLogout} />}
+      <Toaster />
+    </>
+  )
 }
 
 export default App
