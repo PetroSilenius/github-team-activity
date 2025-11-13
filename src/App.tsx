@@ -53,6 +53,16 @@ function App() {
     toast.info('Logged out successfully')
   }
 
+  const handleReauth = () => {
+    setShowAuth(true)
+  }
+
+  const handleCloseAuth = () => {
+    if (api) {
+      setShowAuth(false)
+    }
+  }
+
   if (isValidating) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -67,8 +77,8 @@ function App() {
   return (
     <>
       {!api && !showAuth && <LandingPage onGetStarted={handleGetStarted} />}
-      {!api && showAuth && <AuthDialog open={showAuth} onAuthenticate={handleAuthenticate} />}
-      {api && <Dashboard api={api} onLogout={handleLogout} />}
+      {showAuth && <AuthDialog open={showAuth} onAuthenticate={handleAuthenticate} onClose={handleCloseAuth} />}
+      {api && <Dashboard api={api} onLogout={handleLogout} onReauth={handleReauth} />}
       <Toaster />
     </>
   )

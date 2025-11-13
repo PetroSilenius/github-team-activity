@@ -15,9 +15,10 @@ import { useKV } from '@github/spark/hooks'
 interface AuthDialogProps {
   open: boolean
   onAuthenticate: (token: string) => void
+  onClose?: () => void
 }
 
-export function AuthDialog({ open, onAuthenticate }: AuthDialogProps) {
+export function AuthDialog({ open, onAuthenticate, onClose }: AuthDialogProps) {
   const [token, setToken] = useState('')
   const [isValidating, setIsValidating] = useState(false)
 
@@ -34,7 +35,7 @@ export function AuthDialog({ open, onAuthenticate }: AuthDialogProps) {
   }
 
   return (
-    <Dialog open={open}>
+    <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Connect to GitHub</DialogTitle>
@@ -57,7 +58,7 @@ export function AuthDialog({ open, onAuthenticate }: AuthDialogProps) {
               <p className="text-xs text-muted-foreground">
                 Need a token?{' '}
                 <a
-                  href="https://github.com/settings/tokens/new?scopes=repo,read:org,read:user"
+                  href="https://github.com/settings/tokens/new?scopes=repo,read:org,read:user,admin:org"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary hover:underline"
@@ -65,8 +66,12 @@ export function AuthDialog({ open, onAuthenticate }: AuthDialogProps) {
                   Create one here
                 </a>
                 {' '}with <code className="text-xs bg-muted px-1 py-0.5 rounded">repo</code>,{' '}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded">admin:org</code>,{' '}
                 <code className="text-xs bg-muted px-1 py-0.5 rounded">read:org</code>, and{' '}
                 <code className="text-xs bg-muted px-1 py-0.5 rounded">read:user</code> scopes.
+              </p>
+              <p className="text-xs text-muted-foreground mt-2 p-2 bg-accent/10 rounded border border-accent/20">
+                <strong>Note:</strong> Organizations with 2FA require the <code className="text-xs bg-muted px-1 py-0.5 rounded">admin:org</code> scope to view teams.
               </p>
             </div>
           </div>

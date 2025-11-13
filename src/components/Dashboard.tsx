@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Download, SignOut } from '@phosphor-icons/react'
+import { Download, SignOut, Key } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { GitHubAPI } from '@/lib/github-api'
 import { DateRangeSelector } from './DateRangeSelector'
@@ -31,9 +31,10 @@ import type {
 interface DashboardProps {
   api: GitHubAPI
   onLogout: () => void
+  onReauth?: () => void
 }
 
-export function Dashboard({ api, onLogout }: DashboardProps) {
+export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [selectedOrg, setSelectedOrg] = useState<string>('')
   const [teams, setTeams] = useState<Team[]>([])
@@ -86,10 +87,19 @@ export function Dashboard({ api, onLogout }: DashboardProps) {
       } else {
         setSelectedTeam('')
         setMetrics([])
+        toast.info('No teams found in this organization')
       }
-    } catch (error) {
-      toast.error('Failed to load teams')
-      console.error(error)
+    } catch (error: any) {
+      console.error('Error loading teams:', error)
+      
+      if (error.status === 404) {
+        toast.error('Cannot access teams. Your token may need the "admin:org" scope for 2FA-enabled organizations.')
+      } else if (error.status === 403) {
+        toast.error('Access denied. Check that your token has the correct permissions.')
+      } else {
+        toast.error('Failed to load teams. Please check your permissions.')
+      }
+      
       setTeams([])
       setSelectedTeam('')
     }
@@ -244,6 +254,12 @@ export function Dashboard({ api, onLogout }: DashboardProps) {
                 API: {rateLimit.remaining}/{rateLimit.limit}
               </Badge>
             )}
+            {onReauth && (
+              <Button variant="ghost" size="sm" onClick={onReauth}>
+                <Key className="w-4 h-4 mr-2" />
+                Update Token
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={onLogout}>
               <SignOut className="w-4 h-4 mr-2" />
               Logout
@@ -297,6 +313,12 @@ export function Dashboard({ api, onLogout }: DashboardProps) {
                       ))}
                     </SelectContent>
                   </Select>
+                  {teams.length === 0 && selectedOrg && (
+                    <p className="text-xs text-muted-foreground">
+                      No teams found. If your org requires 2FA, you may need to create a new token with the{' '}
+                      <code className="text-xs bg-muted px-1 py-0.5 rounded">admin:org</code> scope.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
