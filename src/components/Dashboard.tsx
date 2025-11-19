@@ -147,6 +147,7 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
         return {
           ...current,
           previousPrsCreated: previous?.prsCreated,
+          previousCopilotPrsRequested: previous?.copilotPrsRequested,
           previousReviewsCompleted: previous?.reviewsCompleted,
           previousReviewComments: previous?.reviewComments
         }
@@ -179,6 +180,7 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
         avatar_url: member.avatar_url,
         name: member.name,
         prsCreated: 0,
+        copilotPrsRequested: 0,
         reviewsCompleted: 0,
         reviewComments: 0
       })
@@ -218,9 +220,21 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
       prs.forEach(pr => {
         const prDate = new Date(pr.created_at)
         if (prDate >= range.start && prDate <= range.end) {
-          const metrics = memberMetricsMap.get(pr.user.login)
-          if (metrics) {
-            metrics.prsCreated++
+          const isCopilotPR = pr.user.login.toLowerCase() === 'copilot'
+          
+          if (isCopilotPR) {
+            const requestedBy = extractCopilotRequester(pr.body)
+            if (requestedBy) {
+              const metrics = memberMetricsMap.get(requestedBy)
+              if (metrics) {
+                metrics.copilotPrsRequested++
+              }
+            }
+          } else {
+            const metrics = memberMetricsMap.get(pr.user.login)
+            if (metrics) {
+              metrics.prsCreated++
+            }
           }
         }
       })
@@ -250,6 +264,17 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
     })
 
     return Array.from(memberMetricsMap.values())
+  }
+
+  const extractCopilotRequester = (body: string | null | undefined): string | null => {
+    if (!body) return null
+    
+    const requestedByMatch = body.match(/Requested by @(\S+)/i)
+    if (requestedByMatch) {
+      return requestedByMatch[1]
+    }
+    
+    return null
   }
 
   const handleExport = () => {

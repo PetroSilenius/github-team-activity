@@ -121,10 +121,15 @@ export class GitHubAPI {
         updated_at: pr.updated_at,
         state: pr.state,
         additions: 0,
-        deletions: 0
+        deletions: 0,
+        body: pr.body
       })) as PullRequest[]
       
-      return prs.filter(pr => new Date(pr.created_at) >= since)
+      return prs.filter(pr => {
+        const createdDate = new Date(pr.created_at)
+        const updatedDate = new Date(pr.updated_at)
+        return createdDate >= since || updatedDate >= since
+      })
     } catch (error) {
       console.error(`Error fetching PRs for ${owner}/${repo}:`, error)
       return []

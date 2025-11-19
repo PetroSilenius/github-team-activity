@@ -47,6 +47,8 @@ export function exportToCSV(metrics: MemberMetrics[], filename: string = 'team-a
     'Name',
     'PRs Created',
     'PRs Change %',
+    'Copilot PRs Requested',
+    'Copilot PRs Change %',
     'Reviews Completed',
     'Reviews Change %',
     'Review Comments',
@@ -59,6 +61,10 @@ export function exportToCSV(metrics: MemberMetrics[], filename: string = 'team-a
     m.prsCreated.toString(),
     m.previousPrsCreated !== undefined 
       ? calculateTrendPercentage(m.prsCreated, m.previousPrsCreated).toString() + '%'
+      : '',
+    m.copilotPrsRequested.toString(),
+    m.previousCopilotPrsRequested !== undefined 
+      ? calculateTrendPercentage(m.copilotPrsRequested, m.previousCopilotPrsRequested).toString() + '%'
       : '',
     m.reviewsCompleted.toString(),
     m.previousReviewsCompleted !== undefined

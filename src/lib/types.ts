@@ -39,6 +39,7 @@ export interface PullRequest {
   state: string
   additions: number
   deletions: number
+  body?: string | null
 }
 
 export interface Review {
@@ -63,9 +64,11 @@ export interface MemberMetrics {
   avatar_url: string
   name: string | null
   prsCreated: number
+  copilotPrsRequested: number
   reviewsCompleted: number
   reviewComments: number
   previousPrsCreated?: number
+  previousCopilotPrsRequested?: number
   previousReviewsCompleted?: number
   previousReviewComments?: number
 }

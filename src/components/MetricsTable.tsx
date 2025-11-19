@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GitBranch, Eye, ChatCircle, CaretUp, CaretDown } from '@phosphor-icons/react'
+import { GitBranch, Eye, ChatCircle, CaretUp, CaretDown, Robot } from '@phosphor-icons/react'
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ interface MetricsTableProps {
   metrics: MemberMetrics[]
 }
 
-type SortField = 'login' | 'prsCreated' | 'reviewsCompleted' | 'reviewComments'
+type SortField = 'login' | 'prsCreated' | 'copilotPrsRequested' | 'reviewsCompleted' | 'reviewComments'
 type SortDirection = 'asc' | 'desc'
 
 export function MetricsTable({ metrics }: MetricsTableProps) {
@@ -84,6 +84,16 @@ export function MetricsTable({ metrics }: MetricsTableProps) {
             </TableHead>
             <TableHead 
               className="cursor-pointer select-none text-right"
+              onClick={() => handleSort('copilotPrsRequested')}
+            >
+              <div className="flex items-center justify-end">
+                <Robot className="w-4 h-4 mr-2" />
+                Copilot PRs
+                <SortIcon field="copilotPrsRequested" />
+              </div>
+            </TableHead>
+            <TableHead 
+              className="cursor-pointer select-none text-right"
               onClick={() => handleSort('reviewsCompleted')}
             >
               <div className="flex items-center justify-end">
@@ -125,6 +135,15 @@ export function MetricsTable({ metrics }: MetricsTableProps) {
                   <TrendIndicator 
                     current={member.prsCreated} 
                     previous={member.previousPrsCreated}
+                  />
+                </div>
+              </TableCell>
+              <TableCell className="text-right">
+                <div className="flex items-center justify-end gap-2">
+                  <span className="font-mono">{member.copilotPrsRequested}</span>
+                  <TrendIndicator 
+                    current={member.copilotPrsRequested} 
+                    previous={member.previousCopilotPrsRequested}
                   />
                 </div>
               </TableCell>
