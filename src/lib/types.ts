@@ -40,6 +40,7 @@ export interface PullRequest {
   additions: number
   deletions: number
   body?: string | null
+  assignees?: Array<{ login: string }>
 }
 
 export interface Review {

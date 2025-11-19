@@ -220,10 +220,15 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
       prs.forEach(pr => {
         const prDate = new Date(pr.created_at)
         if (prDate >= range.start && prDate <= range.end) {
-          const isCopilotPR = pr.user.login.toLowerCase() === 'copilot'
+          const isCopilotPR = pr.user.login.toLowerCase().includes('copilot')
           
           if (isCopilotPR) {
-            const requestedBy = extractCopilotRequester(pr.body)
+            let requestedBy = extractCopilotRequester(pr.body)
+            
+            if (!requestedBy && pr.assignees && pr.assignees.length > 0) {
+              requestedBy = pr.assignees[0].login
+            }
+            
             if (requestedBy) {
               const metrics = memberMetricsMap.get(requestedBy)
               if (metrics) {
