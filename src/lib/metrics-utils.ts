@@ -2,22 +2,89 @@ import type { MemberMetrics, TimeRange } from './types'
 
 export function getTimeRangePresets(): TimeRange[] {
   const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth()
+  const currentDate = now.getDate()
+  const currentDay = now.getDay()
+  
+  const startOfWeek = new Date(now)
+  startOfWeek.setDate(currentDate - currentDay)
+  startOfWeek.setHours(0, 0, 0, 0)
+  
+  const endOfWeek = new Date(startOfWeek)
+  endOfWeek.setDate(startOfWeek.getDate() + 6)
+  endOfWeek.setHours(23, 59, 59, 999)
+  
+  const startOfLastWeek = new Date(startOfWeek)
+  startOfLastWeek.setDate(startOfWeek.getDate() - 7)
+  
+  const endOfLastWeek = new Date(startOfWeek)
+  endOfLastWeek.setDate(startOfWeek.getDate() - 1)
+  endOfLastWeek.setHours(23, 59, 59, 999)
+  
+  const startOfMonth = new Date(currentYear, currentMonth, 1)
+  startOfMonth.setHours(0, 0, 0, 0)
+  
+  const endOfMonth = new Date(currentYear, currentMonth + 1, 0)
+  endOfMonth.setHours(23, 59, 59, 999)
+  
+  const startOfLastMonth = new Date(currentYear, currentMonth - 1, 1)
+  startOfLastMonth.setHours(0, 0, 0, 0)
+  
+  const endOfLastMonth = new Date(currentYear, currentMonth, 0)
+  endOfLastMonth.setHours(23, 59, 59, 999)
+  
+  const currentQuarter = Math.floor(currentMonth / 3)
+  const startOfQuarter = new Date(currentYear, currentQuarter * 3, 1)
+  startOfQuarter.setHours(0, 0, 0, 0)
+  
+  const endOfQuarter = new Date(currentYear, (currentQuarter + 1) * 3, 0)
+  endOfQuarter.setHours(23, 59, 59, 999)
+  
+  const startOfLastQuarter = new Date(currentYear, (currentQuarter - 1) * 3, 1)
+  if (currentQuarter === 0) {
+    startOfLastQuarter.setFullYear(currentYear - 1)
+    startOfLastQuarter.setMonth(9)
+  }
+  startOfLastQuarter.setHours(0, 0, 0, 0)
+  
+  const endOfLastQuarter = new Date(currentYear, currentQuarter * 3, 0)
+  if (currentQuarter === 0) {
+    endOfLastQuarter.setFullYear(currentYear - 1)
+    endOfLastQuarter.setMonth(11)
+  }
+  endOfLastQuarter.setHours(23, 59, 59, 999)
   
   return [
     {
-      label: 'Last 7 days',
-      start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+      label: 'Current week',
+      start: startOfWeek,
       end: now
     },
     {
-      label: 'Last 30 days',
-      start: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+      label: 'Last week',
+      start: startOfLastWeek,
+      end: endOfLastWeek
+    },
+    {
+      label: 'This month',
+      start: startOfMonth,
       end: now
     },
     {
-      label: 'Last 90 days',
-      start: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
+      label: 'Last month',
+      start: startOfLastMonth,
+      end: endOfLastMonth
+    },
+    {
+      label: 'This quarter',
+      start: startOfQuarter,
       end: now
+    },
+    {
+      label: 'Last quarter',
+      start: startOfLastQuarter,
+      end: endOfLastQuarter
     }
   ]
 }
