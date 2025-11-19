@@ -22,17 +22,46 @@ export class GitHubAPI {
     return response.data as GitHubUser
   }
 
+  async checkTokenScopes(): Promise<string[]> {
+    try {
+      const response = await this.octokit.request('GET /user')
+      const scopes = response.headers['x-oauth-scopes']
+      return scopes ? scopes.split(',').map((s: string) => s.trim()) : []
+    } catch (error) {
+      console.error('Error checking token scopes:', error)
+      return []
+    }
+  }
+
   async getOrganizations(): Promise<Organization[]> {
     const response = await this.octokit.request('GET /user/orgs')
     return response.data as Organization[]
   }
 
   async getTeams(org: string): Promise<Team[]> {
-    const response = await this.octokit.request('GET /orgs/{org}/teams', {
-      org,
-      per_page: 100
-    })
-    return response.data as Team[]
+    try {
+      const response = await this.octokit.request('GET /orgs/{org}/teams', {
+        org,
+        per_page: 100
+      })
+      return response.data as Team[]
+    } catch (error: any) {
+      if (error.status === 404) {
+        try {
+          const userTeamsResponse = await this.octokit.request('GET /user/teams', {
+            per_page: 100
+          })
+          const allTeams = userTeamsResponse.data as Team[]
+          return allTeams.filter((team: any) => 
+            team.organization.login.toLowerCase() === org.toLowerCase()
+          )
+        } catch (fallbackError) {
+          console.error('Fallback to /user/teams also failed:', fallbackError)
+          throw error
+        }
+      }
+      throw error
+    }
   }
 
   async getTeamMembers(org: string, teamSlug: string): Promise<TeamMember[]> {

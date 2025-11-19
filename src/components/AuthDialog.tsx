@@ -73,6 +73,19 @@ export function AuthDialog({ open, onAuthenticate, onClose }: AuthDialogProps) {
               <p className="text-xs text-muted-foreground mt-2 p-2 bg-accent/10 rounded border border-accent/20">
                 <strong>Note:</strong> Organizations with 2FA require the <code className="text-xs bg-muted px-1 py-0.5 rounded">admin:org</code> scope to view teams.
               </p>
+              <p className="text-xs text-muted-foreground mt-2 p-2 bg-primary/10 rounded border border-primary/20">
+                <strong>Enterprise Orgs:</strong> After creating your token, you must also authorize it for SSO.
+                Go to{' '}
+                <a
+                  href="https://github.com/settings/tokens"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline font-medium"
+                >
+                  Token Settings
+                </a>
+                {' '}and click "Configure SSO" next to your token.
+              </p>
             </div>
           </div>
           <DialogFooter>
