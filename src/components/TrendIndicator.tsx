@@ -23,7 +23,7 @@ export function TrendIndicator({ current, previous, className }: TrendIndicatorP
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1 text-xs font-medium',
+        'inline-flex items-center gap-1 text-xs font-medium opacity-50',
         isPositive && 'text-accent',
         isNegative && 'text-destructive',
         isNeutral && 'text-muted-foreground',
