@@ -1,21 +1,22 @@
 import { useState, useEffect } from 'react'
 import { Toaster } from '@/components/ui/sonner'
-import { useKV } from '@github/spark/hooks'
 import { toast } from 'sonner'
 import { LandingPage } from './components/LandingPage'
 import { AuthDialog } from './components/AuthDialog'
 import { Dashboard } from './components/Dashboard'
 import { GitHubAPI } from './lib/github-api'
+import { CookieStorage } from './lib/cookie-storage'
 
 function App() {
-  const [token, setToken] = useKV<string | null>('github-token', null)
+  const [token, setToken] = useState<string | null>(null)
   const [api, setApi] = useState<GitHubAPI | null>(null)
   const [showAuth, setShowAuth] = useState(false)
   const [isValidating, setIsValidating] = useState(false)
 
   useEffect(() => {
-    if (token) {
-      validateAndSetToken(token)
+    const storedToken = CookieStorage.get('github-token')
+    if (storedToken) {
+      validateAndSetToken(storedToken)
     }
   }, [])
 
@@ -26,6 +27,7 @@ function App() {
       await githubApi.getCurrentUser()
       setApi(githubApi)
       setToken(newToken)
+      CookieStorage.set('github-token', newToken, 30)
       setShowAuth(false)
       toast.success('Connected to GitHub successfully')
     } catch (error) {
@@ -33,6 +35,7 @@ function App() {
       toast.error('Invalid token. Please check your personal access token.')
       setToken(null)
       setApi(null)
+      CookieStorage.remove('github-token')
       setShowAuth(true)
     } finally {
       setIsValidating(false)
@@ -50,6 +53,7 @@ function App() {
   const handleLogout = () => {
     setToken(null)
     setApi(null)
+    CookieStorage.remove('github-token')
     toast.info('Logged out successfully')
   }
 
