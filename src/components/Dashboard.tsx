@@ -130,21 +130,17 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
     toast.info('Fetching team activity data...')
 
     try {
-      const members = await api.getTeamMembers(selectedOrg, selectedTeam)
-      const repos = await api.getOrgRepositories(selectedOrg)
-
-      const currentMetrics = await calculateMetricsForPeriod(
-        members,
-        repos,
-        timeRange
-      )
+      const [members, repos] = await Promise.all([
+        api.getTeamMembers(selectedOrg, selectedTeam),
+        api.getOrgRepositories(selectedOrg)
+      ])
 
       const previousRange = getPreviousTimeRange(timeRange)
-      const previousMetrics = await calculateMetricsForPeriod(
-        members,
-        repos,
-        previousRange
-      )
+      
+      const [currentMetrics, previousMetrics] = await Promise.all([
+        calculateMetricsForPeriod(members, repos, timeRange),
+        calculateMetricsForPeriod(members, repos, previousRange)
+      ])
 
       const metricsWithTrends: MemberMetrics[] = currentMetrics.map(current => {
         const previous = previousMetrics.find(p => p.login === current.login)
@@ -188,53 +184,70 @@ export function Dashboard({ api, onLogout, onReauth }: DashboardProps) {
       })
     })
 
-    for (const repo of repos.slice(0, 50)) {
-      try {
-        const prs = await api.getPullRequests(
-          selectedOrg,
-          repo.name,
-          range.start
-        )
+    const reposToProcess = repos.slice(0, 50)
+    
+    const repoResults = await Promise.all(
+      reposToProcess.map(async (repo) => {
+        try {
+          const prs = await api.getPullRequests(
+            selectedOrg,
+            repo.name,
+            range.start
+          )
 
-        for (const pr of prs) {
-          const prDate = new Date(pr.created_at)
-          if (prDate >= range.start && prDate <= range.end) {
-            const metrics = memberMetricsMap.get(pr.user.login)
+          const prData = await Promise.all(
+            prs.map(async (pr) => {
+              const [reviews, comments] = await Promise.all([
+                api.getReviews(selectedOrg, repo.name, pr.number),
+                api.getReviewComments(selectedOrg, repo.name, pr.number)
+              ])
+              
+              return { pr, reviews, comments }
+            })
+          )
+
+          return { prs, prData }
+        } catch (error) {
+          console.error(`Error processing repo ${repo.name}:`, error)
+          return { prs: [], prData: [] }
+        }
+      })
+    )
+
+    repoResults.forEach(({ prs, prData }) => {
+      prs.forEach(pr => {
+        const prDate = new Date(pr.created_at)
+        if (prDate >= range.start && prDate <= range.end) {
+          const metrics = memberMetricsMap.get(pr.user.login)
+          if (metrics) {
+            metrics.prsCreated++
+          }
+        }
+      })
+
+      prData.forEach(({ reviews, comments }) => {
+        reviews.forEach(review => {
+          if (!review.submitted_at) return
+          const reviewDate = new Date(review.submitted_at)
+          if (reviewDate >= range.start && reviewDate <= range.end) {
+            const metrics = memberMetricsMap.get(review.user.login)
             if (metrics) {
-              metrics.prsCreated++
+              metrics.reviewsCompleted++
             }
           }
-        }
+        })
 
-        for (const pr of prs) {
-          const reviews = await api.getReviews(selectedOrg, repo.name, pr.number)
-          const comments = await api.getReviewComments(selectedOrg, repo.name, pr.number)
-
-          for (const review of reviews) {
-            if (!review.submitted_at) continue
-            const reviewDate = new Date(review.submitted_at)
-            if (reviewDate >= range.start && reviewDate <= range.end) {
-              const metrics = memberMetricsMap.get(review.user.login)
-              if (metrics) {
-                metrics.reviewsCompleted++
-              }
+        comments.forEach(comment => {
+          const commentDate = new Date(comment.created_at)
+          if (commentDate >= range.start && commentDate <= range.end) {
+            const metrics = memberMetricsMap.get(comment.user.login)
+            if (metrics) {
+              metrics.reviewComments++
             }
           }
-
-          for (const comment of comments) {
-            const commentDate = new Date(comment.created_at)
-            if (commentDate >= range.start && commentDate <= range.end) {
-              const metrics = memberMetricsMap.get(comment.user.login)
-              if (metrics) {
-                metrics.reviewComments++
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.error(`Error processing repo ${repo.name}:`, error)
-      }
-    }
+        })
+      })
+    })
 
     return Array.from(memberMetricsMap.values())
   }
